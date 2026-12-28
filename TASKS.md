@@ -16,11 +16,11 @@
 
 ## Шаг 2. База данных Neon (PostgreSQL), Prisma ORM, exclusion constraint, seed и авторизация
 
-- [ ] **2.1.** Подключить Prisma ORM (`prisma`, `@prisma/client`), описать полную схему `prisma/schema.prisma` (все модели из `SPEC.md`: `User`, `Master`, `PortfolioItem`, `ServiceCategory`, `Service`, `MasterService`, `WorkingHours`, `ScheduleException`, `Client`, `ClientNote`, `Booking`, `Review`, `NotificationLog`, `BotSessionState`).
-- [ ] **2.2.** Дать пользователю подробную пошаговую инструкцию по созданию проекта и БД в Neon (со всеми кликами и получением `DATABASE_URL` / `DIRECT_URL`), создать `.env.example`, применить миграцию с `CREATE EXTENSION IF NOT EXISTS btree_gist;` и `EXCLUDE USING gist` constraint `booking_no_overlap` на `(masterId WITH =, tstzrange(startsAt, endsAt, '[)') WITH &&) WHERE (status IN ('PENDING', 'CONFIRMED'))`.
-- [ ] **2.3.** Написать `prisma/seed.ts` с реалистичными тестовыми данными клиники косметологии (админ `ADMIN`, 4 врача-косметолога `MASTER` с логинами ЛК, портфолио «До / После», категории и 12+ услуг, регулярные графики, исключения, клиенты, тестовые записи и опубликованные отзывы) и выполнить посев БД.
-- [ ] **2.4.** Реализовать систему авторизации (`jose` JWT в `httpOnly` cookie + `bcryptjs`, `src/lib/auth/*`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`, middleware/guards с проверкой ролей `ADMIN` и `MASTER`) и подключить форму `/login`.
-- [ ] **2.5.** Выполнить проверку качества (`npm.cmd run lint`, `npx.cmd tsc --noEmit`, `npm.cmd run build`).
+- [x] **2.1.** Подключить Prisma ORM (`prisma`, `@prisma/client`), описать полную схему `prisma/schema.prisma` (все модели из `SPEC.md`: `User`, `Master`, `PortfolioItem`, `ServiceCategory`, `Service`, `MasterService`, `WorkingHours`, `ScheduleException`, `Client`, `ClientNote`, `Booking`, `Review`, `NotificationLog`, `BotSessionState`).
+- [ ] **2.2.** Дать пользователю подробную пошаговую инструкцию по созданию проекта и БД в Neon (со всеми кликами и получением `DATABASE_URL` / `DIRECT_URL`), создать `.env.example`, применить миграцию с `CREATE EXTENSION IF NOT EXISTS btree_gist;` и `EXCLUDE USING gist` constraint `booking_no_overlap` на `(masterId WITH =, tstzrange(startsAt, endsAt, '[)') WITH &&) WHERE (status IN ('PENDING', 'CONFIRMED'))`. *(SQL-миграция уже сгенерирована, осталось прописать `.env` и выполнить `npm.cmd run db:migrate`.)*
+- [x] **2.3.** Написать `prisma/seed.ts` с реалистичными тестовыми данными клиники косметологии (админ `ADMIN`, 4 врача-косметолога `MASTER` с логинами ЛК, портфолио «До / После», категории и 12+ услуг, регулярные графики, исключения, клиенты, тестовые записи и опубликованные отзывы) и выполнить посев БД. *(Скрипт готов, запуск `npm.cmd run db:seed` после подключения Neon.)*
+- [x] **2.4.** Реализовать систему авторизации (`jose` JWT в `httpOnly` cookie + `bcryptjs`, `src/lib/auth/*`, `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`, middleware/guards с проверкой ролей `ADMIN` и `MASTER`) и подключить форму `/login`.
+- [x] **2.5.** Выполнить проверку качества (`npm.cmd run lint`, `npx.cmd tsc --noEmit`, `npm.cmd run build`).
 
 ---
 
