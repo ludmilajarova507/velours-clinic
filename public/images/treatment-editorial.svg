@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#070709"/>
+      <stop offset="50%" stop-color="#121014"/>
+      <stop offset="100%" stop-color="#070709"/>
+    </linearGradient>
+    <radialGradient id="amberGlow" cx="50%" cy="46%" r="44%">
+      <stop offset="0%" stop-color="#EFE0C6" stop-opacity="0.34"/>
+      <stop offset="32%" stop-color="#C89B62" stop-opacity="0.18"/>
+      <stop offset="72%" stop-color="#5C4426" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#070709" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="510" y1="300" x2="690" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3C2D1B" stop-opacity="0.88"/>
+      <stop offset="35%" stop-color="#1E1712" stop-opacity="0.94"/>
+      <stop offset="68%" stop-color="#5A4024" stop-opacity="0.86"/>
+      <stop offset="100%" stop-color="#130E0A" stop-opacity="0.96"/>
+    </linearGradient>
+    <linearGradient id="plinth" x1="360" y1="640" x2="840" y2="790" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F0F13"/>
+      <stop offset="48%" stop-color="#221F1D"/>
+      <stop offset="100%" stop-color="#0B0B0F"/>
+    </linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="24"/></filter>
+  </defs>
+  <rect width="1200" height="900" fill="url(#bg)"/>
+  <ellipse cx="600" cy="430" rx="520" ry="380" fill="url(#amberGlow)"/>
+  <!-- Light refraction beams -->
+  <path d="M180 0 L580 900 L720 900 L360 0 Z" fill="#EFE0C6" fill-opacity="0.035"/>
+  <path d="M920 0 L610 900 L690 900 L1040 0 Z" fill="#D8B98A" fill-opacity="0.03"/>
+  <!-- Sculptural rings -->
+  <ellipse cx="600" cy="470" rx="340" ry="110" transform="rotate(-14 600 470)" stroke="rgba(216,185,138,0.22)" stroke-width="1"/>
+  <ellipse cx="600" cy="470" rx="280" ry="86" transform="rotate(18 600 470)" stroke="rgba(239,224,198,0.14)" stroke-width="1"/>
+  <!-- Obsidian plinth -->
+  <ellipse cx="600" cy="665" rx="250" ry="26" fill="#000000" fill-opacity="0.72"/>
+  <rect x="390" y="642" width="420" height="148" rx="14" fill="url(#plinth)" stroke="rgba(216,185,138,0.22)" stroke-width="1"/>
+  <line x1="390" y1="642" x2="810" y2="642" stroke="#EFE0C6" stroke-opacity="0.38" stroke-width="1"/>
+  <!-- Minimalist serum bottle -->
+  <ellipse cx="600" cy="642" rx="108" ry="14" fill="#D8B98A" fill-opacity="0.2" filter="url(#soft)"/>
+  <rect x="520" y="346" width="160" height="296" rx="28" fill="url(#glass)" stroke="rgba(239,224,198,0.42)" stroke-width="1.4"/>
+  <!-- Internal liquid meniscus -->
+  <path d="M524 440 Q600 456 676 440 V614 C676 628 666 638 652 638 H548 C534 638 524 628 524 614 Z" fill="#C89B62" fill-opacity="0.26"/>
+  <path d="M526 440 Q600 454 674 440" stroke="#EFE0C6" stroke-opacity="0.6" stroke-width="1.2"/>
+  <!-- Specular highlights on glass -->
+  <rect x="542" y="376" width="12" height="232" rx="6" fill="#FFF7E8" fill-opacity="0.24"/>
+  <rect x="652" y="392" width="5" height="196" rx="2.5" fill="#EFE0C6" fill-opacity="0.16"/>
+  <!-- Dropper collar and cap -->
+  <rect x="562" y="294" width="76" height="52" rx="6" fill="#181512" stroke="rgba(216,185,138,0.48)" stroke-width="1.2"/>
+  <rect x="576" y="220" width="48" height="74" rx="24" fill="#0E0D0C" stroke="rgba(239,224,198,0.3)" stroke-width="1.2"/>
+  <!-- Minimalist embossed label -->
+  <rect x="544" y="476" width="112" height="106" rx="6" fill="#0B0A0D" fill-opacity="0.72" stroke="rgba(216,185,138,0.28)" stroke-width="1"/>
+  <text x="600" y="528" text-anchor="middle" fill="#EFE0C6" font-family="Georgia, serif" font-size="18" letter-spacing="5">VELOURS</text>
+  <text x="600" y="554" text-anchor="middle" fill="#D8B98A" fill-opacity="0.78" font-family="monospace" font-size="9" letter-spacing="3">SERUM N°04</text>
+  <!-- Water droplets / light pearls -->
+  <circle cx="436" cy="596" r="10" fill="#EFE0C6" fill-opacity="0.32" stroke="#EFE0C6" stroke-opacity="0.6" stroke-width="1"/>
+  <circle cx="748" cy="574" r="15" fill="#D8B98A" fill-opacity="0.24" stroke="#EFE0C6" stroke-opacity="0.52" stroke-width="1"/>
+  <circle cx="780" cy="614" r="6" fill="#EFE0C6" fill-opacity="0.45"/>
+</svg>

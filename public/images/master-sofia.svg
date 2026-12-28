@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="900" y1="0" x2="0" y2="1200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D0B0C"/>
+      <stop offset="48%" stop-color="#151318"/>
+      <stop offset="100%" stop-color="#070709"/>
+    </linearGradient>
+    <radialGradient id="rim" cx="38%" cy="34%" r="48%">
+      <stop offset="0%" stop-color="#F2DEC4" stop-opacity="0.30"/>
+      <stop offset="40%" stop-color="#D8B98A" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#070709" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sil" x1="580" y1="270" x2="300" y2="1150" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#201C20"/>
+      <stop offset="56%" stop-color="#121116"/>
+      <stop offset="100%" stop-color="#070709"/>
+    </linearGradient>
+    <linearGradient id="goldEdge" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EFE0C6" stop-opacity="0.72"/>
+      <stop offset="60%" stop-color="#D8B98A" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#D8B98A" stop-opacity="0.06"/>
+    </linearGradient>
+    <filter id="gBlur"><feGaussianBlur stdDeviation="30"/></filter>
+  </defs>
+  <rect width="900" height="1200" fill="url(#bg)"/>
+  <ellipse cx="350" cy="400" rx="390" ry="450" fill="url(#rim)"/>
+  <ellipse cx="450" cy="470" rx="260" ry="340" stroke="rgba(216,185,138,0.18)" stroke-width="1"/>
+  <path d="M180 650 Q450 180 720 650" stroke="rgba(239,224,198,0.14)" stroke-width="1"/>
+  <ellipse cx="360" cy="420" rx="150" ry="190" fill="#EFE0C6" fill-opacity="0.11" filter="url(#gBlur)"/>
+  <path d="M450 278 C510 278 552 330 550 402 C548 470 508 532 450 536 C392 532 352 470 350 402 C348 330 390 278 450 278 Z" fill="url(#sil)" stroke="url(#goldEdge)" stroke-width="1.5"/>
+  <path d="M402 522 V598 C402 616 376 638 326 664 C244 704 198 766 178 872 L152 1200 H748 L722 872 C702 766 656 704 574 664 C524 638 498 616 498 598 V522" fill="url(#sil)" stroke="rgba(216,185,138,0.2)" stroke-width="1.2"/>
+  <path d="M412 652 C432 720 468 720 488 652" stroke="#EFE0C6" stroke-opacity="0.34" stroke-width="1.2"/>
+  <text x="64" y="96" fill="#D8B98A" fill-opacity="0.7" font-family="monospace" font-size="14" letter-spacing="4">02 / LEAD EXPERT</text>
+  <text x="450" y="970" text-anchor="middle" fill="#EFE0C6" fill-opacity="0.9" font-family="Georgia, serif" font-size="112" letter-spacing="14">SB</text>
+  <line x1="360" y1="1012" x2="540" y2="1012" stroke="rgba(216,185,138,0.4)" stroke-width="1"/>
+  <text x="450" y="1050" text-anchor="middle" fill="#A6A096" font-family="monospace" font-size="12" letter-spacing="5">DR. BELSKAYA</text>
+</svg>

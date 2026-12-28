@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="900" y2="1200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0C0B0E"/>
+      <stop offset="52%" stop-color="#15141A"/>
+      <stop offset="100%" stop-color="#070709"/>
+    </linearGradient>
+    <radialGradient id="rim" cx="64%" cy="42%" r="48%">
+      <stop offset="0%" stop-color="#F5E8D2" stop-opacity="0.28"/>
+      <stop offset="40%" stop-color="#D8B98A" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#070709" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sil" x1="320" y1="260" x2="620" y2="1150" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1F1D22"/>
+      <stop offset="55%" stop-color="#111015"/>
+      <stop offset="100%" stop-color="#070709"/>
+    </linearGradient>
+    <filter id="gBlur"><feGaussianBlur stdDeviation="28"/></filter>
+  </defs>
+  <rect width="900" height="1200" fill="url(#bg)"/>
+  <ellipse cx="560" cy="480" rx="380" ry="440" fill="url(#rim)"/>
+  <circle cx="450" cy="440" r="260" stroke="rgba(239,224,198,0.16)" stroke-width="1"/>
+  <path d="M120 440 H780" stroke="rgba(216,185,138,0.10)" stroke-width="1"/>
+  <ellipse cx="530" cy="440" rx="150" ry="185" fill="#EFE0C6" fill-opacity="0.11" filter="url(#gBlur)"/>
+  <path d="M450 272 C512 272 552 324 550 398 C548 468 508 530 450 534 C392 530 352 468 350 398 C348 324 388 272 450 272 Z" fill="url(#sil)" stroke="rgba(216,185,138,0.48)" stroke-width="1.4"/>
+  <path d="M402 520 V596 C402 614 374 636 324 662 C240 702 194 764 176 870 L150 1200 H750 L724 870 C706 764 660 702 576 662 C526 636 498 614 498 596 V520" fill="url(#sil)" stroke="rgba(216,185,138,0.22)" stroke-width="1.2"/>
+  <text x="64" y="96" fill="#D8B98A" fill-opacity="0.7" font-family="monospace" font-size="14" letter-spacing="4">04 / AESTHETICS</text>
+  <text x="450" y="970" text-anchor="middle" fill="#EFE0C6" fill-opacity="0.9" font-family="Georgia, serif" font-size="112" letter-spacing="14">VG</text>
+  <line x1="360" y1="1012" x2="540" y2="1012" stroke="rgba(216,185,138,0.4)" stroke-width="1"/>
+  <text x="450" y="1050" text-anchor="middle" fill="#A6A096" font-family="monospace" font-size="12" letter-spacing="5">DR. GROMOVA</text>
+</svg>
