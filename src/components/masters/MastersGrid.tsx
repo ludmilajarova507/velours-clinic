@@ -68,7 +68,7 @@ export function MastersGrid({ masters }: MastersGridProps) {
                   alt={master.name}
                   fill
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                  className="object-cover transition-transform duration-700 group-hover:scale-105"
+                  className="object-cover object-top transition-transform duration-700 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-surface via-transparent to-transparent" />
                 <div className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full border border-gold/30 bg-void/78 px-2.5 py-1 font-mono text-[11px] text-gold-light backdrop-blur-md">

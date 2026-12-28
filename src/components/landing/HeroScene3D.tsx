@@ -2,7 +2,96 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+
+const VERTEX_SHADER = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position, 1.0);
+  }
+`;
+
+const FRAGMENT_SHADER = `
+  precision highp float;
+  varying vec2 vUv;
+  uniform float uTime;
+  uniform vec2 uResolution;
+  uniform vec2 uMouse;
+  uniform float uScroll;
+
+  // Smooth value noise & fbm domain warping for liquid obsidian silk
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+      u.y
+    );
+  }
+
+  float fbm(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+    for (int i = 0; i < 5; i++) {
+      v += a * noise(p);
+      p = rot * p * 2.03 + vec2(1.7, 9.2);
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  void main() {
+    vec2 uv = gl_FragCoord.xy / uResolution.xy;
+    float aspect = uResolution.x / max(uResolution.y, 1.0);
+    vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
+
+    vec2 mouse = (uMouse - 0.5) * vec2(aspect, 1.0);
+    float distMouse = length(p - mouse);
+    vec2 warpMouse = (p - mouse) * exp(-distMouse * 2.4) * 0.24;
+
+    float t = uTime * 0.14;
+    vec2 q = vec2(
+      fbm(p * 1.45 + vec2(0.0, t) + warpMouse),
+      fbm(p * 1.45 + vec2(5.2, 1.3 - t * 0.8))
+    );
+    vec2 r = vec2(
+      fbm(p * 1.85 + 2.4 * q + vec2(1.7, 9.2) + t * 0.35 + uScroll * 0.4),
+      fbm(p * 1.85 + 2.4 * q + vec2(8.3, 2.8) - t * 0.25)
+    );
+
+    float f = fbm(p * 1.55 + 2.2 * r);
+
+    // Architectural palette: obsidian stone, smoked bronze, warm champagne silk
+    vec3 obsidian = vec3(0.024, 0.024, 0.032);
+    vec3 stone = vec3(0.075, 0.068, 0.065);
+    vec3 bronze = vec3(0.36, 0.27, 0.18);
+    vec3 champagne = vec3(0.84, 0.72, 0.54);
+
+    vec3 col = mix(obsidian, stone, smoothstep(0.18, 0.68, f));
+    float silkBand = smoothstep(0.50, 0.78, f) * (1.0 - smoothstep(0.78, 0.96, f));
+    float spec = pow(clamp(dot(q, r) * 0.95, 0.0, 1.0), 3.0);
+
+    col = mix(col, bronze, silkBand * 0.62);
+    col += champagne * (spec * 0.26 + silkBand * 0.14);
+
+    // Soft spotlight biased toward top-right editorial composition
+    float lightPool = exp(-length(p - vec2(0.38 * aspect, 0.18)) * 1.35);
+    col += champagne * lightPool * 0.095;
+
+    // Subtle film vignette
+    float vig = 1.0 - smoothstep(0.45, 1.45, length(p));
+    col *= mix(0.68, 1.0, vig);
+
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
 
 export function HeroScene3D() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -12,18 +101,15 @@ export function HeroScene3D() {
     const container = containerRef.current;
     if (!container) return;
 
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
     if (prefersReduced) {
       setFallback(true);
       return;
     }
 
     let renderer: THREE.WebGLRenderer | null = null;
-    let scene: THREE.Scene | null = null;
-    let envTarget: THREE.WebGLRenderTarget | null = null;
     let rafId = 0;
     let isVisible = true;
     let isHidden = document.hidden;
@@ -33,165 +119,62 @@ export function HeroScene3D() {
       const height = container.clientHeight || window.innerHeight;
 
       renderer = new THREE.WebGLRenderer({
-        alpha: true,
-        antialias: true,
+        antialias: false,
+        alpha: false,
         powerPreference: "high-performance",
       });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      renderer.setPixelRatio(dpr);
       renderer.setSize(width, height);
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.18;
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
-      renderer.setClearColor(0x000000, 0);
       container.appendChild(renderer.domElement);
 
-      scene = new THREE.Scene();
+      const scene = new THREE.Scene();
+      const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
-      const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 100);
-      camera.position.set(0, 0.15, 7.6);
-
-      const pmremGenerator = new THREE.PMREMGenerator(renderer);
-      const roomEnv = new RoomEnvironment();
-      envTarget = pmremGenerator.fromScene(roomEnv, 0.04);
-      scene.environment = envTarget.texture;
-      roomEnv.dispose();
-      pmremGenerator.dispose();
-
-      // Lighting
-      const keyLight = new THREE.DirectionalLight(0xffe7c2, 2.2);
-      keyLight.position.set(4, 5, 6);
-      scene.add(keyLight);
-
-      const rimLight = new THREE.PointLight(0xd8b98a, 18, 22);
-      rimLight.position.set(-4.5, 2.2, 2.5);
-      scene.add(rimLight);
-
-      const coolRim = new THREE.PointLight(0x9fb5d9, 8, 20);
-      coolRim.position.set(5, -2.5, -2);
-      scene.add(coolRim);
-
-      const rootGroup = new THREE.Group();
-      rootGroup.position.set(1.65, 0.05, 0);
-      scene.add(rootGroup);
-
-      // Sculptural champagne-gold TorusKnot
-      const knotGeo = new THREE.TorusKnotGeometry(1.12, 0.31, 220, 40, 2, 3);
-      const knotMat = new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color("#d8b98a"),
-        metalness: 0.88,
-        roughness: 0.18,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.12,
-        iridescence: 0.42,
-        iridescenceIOR: 1.35,
-        reflectivity: 0.95,
-      });
-      const knotMesh = new THREE.Mesh(knotGeo, knotMat);
-      rootGroup.add(knotMesh);
-
-      // Inner dark obsidian refractive core
-      const coreGeo = new THREE.SphereGeometry(0.62, 64, 64);
-      const coreMat = new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color("#141216"),
-        metalness: 0.25,
-        roughness: 0.08,
-        clearcoat: 1.0,
-        transmission: 0.35,
-        thickness: 1.2,
-      });
-      const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-      rootGroup.add(coreMesh);
-
-      // Delicate orbital champagne rings
-      const ringGeo1 = new THREE.TorusGeometry(2.12, 0.012, 16, 160);
-      const ringMat1 = new THREE.MeshStandardMaterial({
-        color: new THREE.Color("#efe0c6"),
-        metalness: 0.95,
-        roughness: 0.2,
-        transparent: true,
-        opacity: 0.45,
-      });
-      const ring1 = new THREE.Mesh(ringGeo1, ringMat1);
-      ring1.rotation.x = Math.PI * 0.36;
-      ring1.rotation.y = Math.PI * 0.12;
-      rootGroup.add(ring1);
-
-      const ringGeo2 = new THREE.TorusGeometry(2.58, 0.008, 16, 160);
-      const ringMat2 = new THREE.MeshStandardMaterial({
-        color: new THREE.Color("#d8b98a"),
-        metalness: 0.9,
-        roughness: 0.28,
-        transparent: true,
-        opacity: 0.26,
-      });
-      const ring2 = new THREE.Mesh(ringGeo2, ringMat2);
-      ring2.rotation.x = Math.PI * 0.6;
-      ring2.rotation.z = -Math.PI * 0.22;
-      rootGroup.add(ring2);
-
-      // Subtle floating gold dust particles
-      const particleCount = 150;
-      const positions = new Float32Array(particleCount * 3);
-      for (let i = 0; i < particleCount; i++) {
-        const radius = 2.0 + Math.random() * 4.4;
-        const theta = Math.random() * Math.PI * 2;
-        const phi = Math.acos(2 * Math.random() - 1);
-        positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
-        positions[i * 3 + 1] = radius * Math.sin(phi) * Math.sin(theta) * 0.72;
-        positions[i * 3 + 2] = radius * Math.cos(phi) - 1.2;
-      }
-      const particlesGeo = new THREE.BufferGeometry();
-      particlesGeo.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-      const particlesMat = new THREE.PointsMaterial({
-        color: new THREE.Color("#efe0c6"),
-        size: 0.028,
-        transparent: true,
-        opacity: 0.55,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      });
-      const particles = new THREE.Points(particlesGeo, particlesMat);
-      scene.add(particles);
-
-      const pointer = { x: 0, y: 0, targetX: 0, targetY: 0 };
-      let scrollProgress = 0;
-
-      const applyLayoutOffset = () => {
-        const w = container.clientWidth || window.innerWidth;
-        if (w < 1024) {
-          rootGroup.position.x = 0;
-          rootGroup.position.y = 0.2;
-          rootGroup.scale.setScalar(0.8);
-        } else {
-          rootGroup.position.x = 1.75;
-          rootGroup.position.y = 0.02;
-          rootGroup.scale.setScalar(1.0);
-        }
+      const uniforms = {
+        uTime: { value: 0 },
+        uResolution: { value: new THREE.Vector2(width * dpr, height * dpr) },
+        uMouse: { value: new THREE.Vector2(0.62, 0.55) },
+        uScroll: { value: 0 },
       };
-      applyLayoutOffset();
+
+      const geometry = new THREE.PlaneGeometry(2, 2);
+      const material = new THREE.ShaderMaterial({
+        vertexShader: VERTEX_SHADER,
+        fragmentShader: FRAGMENT_SHADER,
+        uniforms,
+        depthWrite: false,
+        depthTest: false,
+      });
+
+      const mesh = new THREE.Mesh(geometry, material);
+      scene.add(mesh);
+
+      const targetMouse = { x: 0.62, y: 0.55 };
 
       const onPointerMove = (e: PointerEvent) => {
-        pointer.targetX = (e.clientX / window.innerWidth) * 2 - 1;
-        pointer.targetY = -(e.clientY / window.innerHeight) * 2 + 1;
+        targetMouse.x = e.clientX / Math.max(window.innerWidth, 1);
+        targetMouse.y = 1.0 - e.clientY / Math.max(window.innerHeight, 1);
       };
 
       const onScroll = () => {
-        const max = Math.max(window.innerHeight, 1);
-        scrollProgress = Math.min(Math.max(window.scrollY / max, 0), 1.5);
+        uniforms.uScroll.value = Math.min(
+          Math.max(window.scrollY / Math.max(window.innerHeight, 1), 0),
+          1.5
+        );
       };
 
       const onResize = () => {
         if (!renderer || !container) return;
         const w = container.clientWidth || window.innerWidth;
         const h = container.clientHeight || window.innerHeight;
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
+        const ratio = Math.min(window.devicePixelRatio || 1, 1.75);
+        renderer.setPixelRatio(ratio);
         renderer.setSize(w, h);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-        applyLayoutOffset();
+        uniforms.uResolution.value.set(w * ratio, h * ratio);
       };
 
-      const onVisibilityChange = () => {
+      const onVisibility = () => {
         isHidden = document.hidden;
       };
 
@@ -199,43 +182,22 @@ export function HeroScene3D() {
         (entries) => {
           isVisible = entries[0]?.isIntersecting ?? true;
         },
-        { threshold: 0.02 }
+        { threshold: 0.01 }
       );
       observer.observe(container);
 
       window.addEventListener("pointermove", onPointerMove, { passive: true });
       window.addEventListener("scroll", onScroll, { passive: true });
       window.addEventListener("resize", onResize);
-      document.addEventListener("visibilitychange", onVisibilityChange);
+      document.addEventListener("visibilitychange", onVisibility);
 
       const clock = new THREE.Clock();
-
       const renderLoop = () => {
         rafId = requestAnimationFrame(renderLoop);
-        if (!isVisible || isHidden || !renderer || !scene) return;
-
-        const elapsed = clock.getElapsedTime();
-        pointer.x += (pointer.targetX - pointer.x) * 0.045;
-        pointer.y += (pointer.targetY - pointer.y) * 0.045;
-
-        knotMesh.rotation.x = elapsed * 0.14 + pointer.y * 0.34 + scrollProgress * 0.55;
-        knotMesh.rotation.y = elapsed * 0.2 + pointer.x * 0.42;
-
-        ring1.rotation.z = elapsed * 0.08 + pointer.x * 0.2;
-        ring2.rotation.y = -elapsed * 0.06 + pointer.y * 0.22;
-
-        rootGroup.position.y =
-          (container.clientWidth < 1024 ? 0.2 : 0.02) +
-          Math.sin(elapsed * 0.65) * 0.12 -
-          scrollProgress * 0.65;
-
-        particles.rotation.y = elapsed * 0.025 + pointer.x * 0.08;
-        particles.rotation.x = pointer.y * 0.05;
-
-        camera.position.x = pointer.x * 0.25;
-        camera.position.y = 0.15 + pointer.y * 0.18;
-        camera.lookAt(container.clientWidth < 1024 ? 0 : 0.4, 0, 0);
-
+        if (!isVisible || isHidden || !renderer) return;
+        uniforms.uTime.value = clock.getElapsedTime();
+        uniforms.uMouse.value.x += (targetMouse.x - uniforms.uMouse.value.x) * 0.04;
+        uniforms.uMouse.value.y += (targetMouse.y - uniforms.uMouse.value.y) * 0.04;
         renderer.render(scene, camera);
       };
       renderLoop();
@@ -246,20 +208,9 @@ export function HeroScene3D() {
         window.removeEventListener("pointermove", onPointerMove);
         window.removeEventListener("scroll", onScroll);
         window.removeEventListener("resize", onResize);
-        document.removeEventListener("visibilitychange", onVisibilityChange);
-
-        knotGeo.dispose();
-        knotMat.dispose();
-        coreGeo.dispose();
-        coreMat.dispose();
-        ringGeo1.dispose();
-        ringMat1.dispose();
-        ringGeo2.dispose();
-        ringMat2.dispose();
-        particlesGeo.dispose();
-        particlesMat.dispose();
-        envTarget?.dispose();
-
+        document.removeEventListener("visibilitychange", onVisibility);
+        geometry.dispose();
+        material.dispose();
         if (renderer) {
           renderer.dispose();
           if (renderer.domElement.parentNode === container) {
@@ -276,12 +227,8 @@ export function HeroScene3D() {
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-      >
-        <div className="absolute right-[8%] top-[18%] h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle_at_35%_35%,rgba(239,224,198,0.38),rgba(216,185,138,0.16)_42%,transparent_72%)] blur-2xl" />
-        <div className="absolute right-[14%] top-[24%] h-[320px] w-[320px] rounded-full border border-gold/25" />
-        <div className="absolute right-[10%] top-[20%] h-[400px] w-[400px] rounded-full border border-gold/12" />
-      </div>
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_72%_32%,rgba(201,169,126,0.18),rgba(22,21,25,0.4)_45%,#060608_78%)]"
+      />
     );
   }
 
@@ -289,7 +236,7 @@ export function HeroScene3D() {
     <div
       ref={containerRef}
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-0 opacity-95"
+      className="pointer-events-none absolute inset-0 z-0"
     />
   );
 }

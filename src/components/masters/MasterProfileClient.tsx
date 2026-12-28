@@ -94,7 +94,7 @@ export function MasterProfileClient({ master }: MasterProfileClientProps) {
               fill
               priority
               sizes="(max-width: 1024px) 100vw, 40vw"
-              className="object-cover"
+              className="object-cover object-top"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-void/65 via-transparent to-transparent" />
           </div>
@@ -226,7 +226,7 @@ export function MasterProfileClient({ master }: MasterProfileClientProps) {
                       alt={master.portfolio[slideIndex].title}
                       fill
                       sizes="(max-width: 1024px) 100vw, 66vw"
-                      className="object-cover"
+                      className="object-cover object-top"
                     />
                   </motion.div>
                 </AnimatePresence>
@@ -278,7 +278,7 @@ export function MasterProfileClient({ master }: MasterProfileClientProps) {
                       alt={item.title}
                       fill
                       sizes="80px"
-                      className="object-cover"
+                      className="object-cover object-top"
                     />
                   </div>
                   <div className="min-w-0">

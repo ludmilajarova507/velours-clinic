@@ -58,7 +58,7 @@ const EMPTY_FORM = {
   bio: "",
   approach: "",
   specializationsText: "",
-  photoUrl: "/images/master-elena.svg",
+  photoUrl: "/images/master-elena.jpg",
   telegramChatId: "",
   sortOrder: 0,
   isActive: true,
@@ -81,7 +81,7 @@ export function MastersManager() {
 
   const [portfolioMaster, setPortfolioMaster] = useState<MasterRow | null>(null);
   const [newPortTitle, setNewPortTitle] = useState("");
-  const [newPortUrl, setNewPortUrl] = useState("/images/portfolio-glow.svg");
+  const [newPortUrl, setNewPortUrl] = useState("/images/portfolio-glow.jpg");
   const [newPortTag, setNewPortTag] = useState("");
   const [newPortCaption, setNewPortCaption] = useState("");
 

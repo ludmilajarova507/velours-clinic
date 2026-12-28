@@ -33,7 +33,7 @@ export function MasterProfileEditor() {
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
 
   const [newTitle, setNewTitle] = useState("");
-  const [newUrl, setNewUrl] = useState("/images/portfolio-glow.svg");
+  const [newUrl, setNewUrl] = useState("/images/portfolio-glow.jpg");
   const [newTag, setNewTag] = useState("");
   const [newCaption, setNewCaption] = useState("");
 

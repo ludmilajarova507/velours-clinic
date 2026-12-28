@@ -1,9 +1,11 @@
 import React from "react";
 import { HeroSection } from "@/components/landing/HeroSection";
-import { PhilosophySection } from "@/components/landing/PhilosophySection";
+import { ManifestoSection } from "@/components/landing/ManifestoSection";
+import { SanctuarySection } from "@/components/landing/SanctuarySection";
 import { ServicesShowcase } from "@/components/landing/ServicesShowcase";
+import { TechnologiesTrack } from "@/components/landing/TechnologiesTrack";
 import { MastersPreview } from "@/components/landing/MastersPreview";
-import { ReviewsCarousel } from "@/components/landing/ReviewsCarousel";
+import { ResultsAndVoices } from "@/components/landing/ResultsAndVoices";
 import { ContactsBand } from "@/components/landing/ContactsBand";
 import {
   getPublicMastersData,
@@ -23,10 +25,12 @@ export default async function HomePage() {
   return (
     <>
       <HeroSection />
-      <PhilosophySection />
+      <ManifestoSection />
+      <SanctuarySection />
       <ServicesShowcase categories={categories} services={services} />
+      <TechnologiesTrack />
       <MastersPreview masters={masters} />
-      <ReviewsCarousel reviews={reviews} />
+      <ResultsAndVoices reviews={reviews} />
       <ContactsBand />
     </>
   );

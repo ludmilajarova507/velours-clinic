@@ -29,7 +29,7 @@ export default function AboutPage() {
 
       <div className="relative mt-12 aspect-[16/9] overflow-hidden rounded-3xl border border-gold/20 bg-surface">
         <Image
-          src="/images/clinic-interior.svg"
+          src="/images/clinic-interior.jpg"
           alt="Пространство VELOURS Clinic"
           fill
           priority
