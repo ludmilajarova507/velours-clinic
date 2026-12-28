@@ -56,11 +56,11 @@
 
 ## Шаг 6. Telegram Mini App (`/tg`) и единый Telegram-бот (grammY)
 
-- [ ] **6.1.** Реализовать проверку Telegram `initData` (HMAC-SHA256 по стандарту Telegram Bot API) и API для Mini App (`/api/tg/me`, `/api/tg/bookings`, `/api/tg/bookings/[id]/reschedule`, `/api/tg/bookings/[id]/cancel`).
-- [ ] **6.2.** Собрать полноценный Telegram Mini App (`/tg`): адаптация к `WebApp.themeParams`, пошаговая запись через единый API бронирования, раздел «Мои записи», перенос и отмена записей.
-- [ ] **6.3.** Реализовать единого бота на `grammY` (`src/lib/telegram/bot.ts`, webhook `/api/telegram/webhook` с проверкой `X-Telegram-Bot-Api-Secret-Token`): `/start` (включая `booking_<token>` для привязки записей с сайта), кнопки меню «Записаться» (Mini App), «Мои записи», «Контакты».
-- [ ] **6.4.** Реализовать немедленные уведомления клиенту и врачу (создание/перенос/отмена), inline-действия напоминания за 24 ч («Подтвердить» / «Перенести» / «Отменить»), сценарий сбора отзывов (1–5 звёзд + текстовый комментарий через `BotSessionState`), идемпотентность через `NotificationLog` и дать пошаговую инструкцию по настройке бота в BotFather и webhook.
-- [ ] **6.5.** Выполнить проверку качества (`npm.cmd run lint`, `npx.cmd tsc --noEmit`, `npm.cmd run build`).
+- [x] **6.1.** Реализовать проверку Telegram `initData` (HMAC-SHA256 по стандарту Telegram Bot API) и API для Mini App (`/api/tg/me`, `/api/tg/bookings`, `/api/tg/bookings/[id]/reschedule`, `/api/tg/bookings/[id]/cancel`).
+- [x] **6.2.** Собрать полноценный Telegram Mini App (`/tg`): адаптация к `WebApp.themeParams`, пошаговая запись через единый API бронирования, раздел «Мои записи», перенос и отмена записей.
+- [x] **6.3.** Реализовать единого бота на `grammY` (`src/lib/telegram/bot.ts`, webhook `/api/telegram/webhook` с проверкой `X-Telegram-Bot-Api-Secret-Token`): `/start` (включая `booking_<token>` для привязки записей с сайта), кнопки меню «Записаться» (Mini App), «Мои записи», «Контакты».
+- [x] **6.4.** Реализовать немедленные уведомления клиенту и врачу (создание/перенос/отмена), inline-действия напоминания за 24 ч («Подтвердить» / «Перенести» / «Отменить»), сценарий сбора отзывов (1–5 звёзд + текстовый комментарий через `BotSessionState`), идемпотентность через `NotificationLog` и дать пошаговую инструкцию по настройке бота в BotFather и webhook.
+- [x] **6.5.** Выполнить проверку качества (`npm.cmd run lint`, `npx.cmd tsc --noEmit`, `npm.cmd run build`).
 
 ---
 

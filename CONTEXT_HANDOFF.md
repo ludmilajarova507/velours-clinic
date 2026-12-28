@@ -9,7 +9,7 @@
 - **Локальный сервер:** `http://localhost:3000` (команда `npm.cmd run dev -- -p 3000`, в Windows PowerShell использовать **`npm.cmd` / `npx.cmd`**).
 - **Скиллы:** никакие скиллы не подключались.
 
-## 2. Что полностью выполнено (Шаги 1–5)
+## 2. Что полностью выполнено (Шаги 1–6)
 - **Шаг 1 (`61e0f25`):** инициализация, тёмная дизайн-система (обсидиан + шампань-золото), 8 фирменных editorial SVG в `public/images/`, Awwwards-лендинг (`/` с `HeroScene3D`), `/services`, `/masters`, `/masters/[slug]` (слайдер + lightbox), `/booking`, `/about`, `/contacts`, `/login`, превью `/tg`.
 - **Шаг 2 (`be6deb4`, `1253304`):** схема Prisma (14 моделей), SQL-миграция с **`btree_gist`** и `EXCLUDE USING gist` constraint **`booking_no_overlap`**, применённая на Neon PostgreSQL; seed-данные (админ, 4 врача, портфолио, 5 категорий, 12 услуг, графики, исключения, 6 клиентов, записи, отзывы); JWT/RBAC авторизация (`src/lib/auth/*`, `src/middleware.ts`, `/api/auth/*`).
   - В `.env` сгенерирован `JWT_SECRET`, добавлены `connect_timeout=30&pool_timeout=30` (Neon `us-east-2` cold start). `.env` исключён из Git.
@@ -28,13 +28,9 @@
   - Master API (`/api/master/bookings`, `/bookings/[id]/status`, `/clients/[id]`, `/notes`, `/schedule`, `/exceptions`, `/profile`, `/portfolio`, `/stats`) со строгой серверной изоляцией по `session.masterId`.
   - UI `/master`, `/master/clients/[id]`, `/master/schedule`, `/master/profile`, `/master/stats`.
 
-## 3. Что осталось сделать (Шаги 6–7)
-- **Шаг 6. Telegram Mini App (`/tg`) и единый Telegram-бот (`grammY`):**
-  - Установить `grammy`.
-  - Реализовать проверку `initData` (HMAC-SHA256 по стандарту Telegram) и `/api/tg/*` (`me`, `bookings`, `bookings/[id]/reschedule`, `bookings/[id]/cancel`).
-  - Подключить `/tg` к реальному API (тема `WebApp.themeParams`, запись, «Мои записи», перенос/отмена).
-  - Единый бот `src/lib/telegram/bot.ts` + `src/lib/telegram/notifications.ts` + webhook `/api/telegram/webhook` (проверка `X-Telegram-Bot-Api-Secret-Token`): `/start` (включая `booking_<token>`), кнопки меню («Записаться», «Мои записи», «Контакты»), немедленные уведомления клиенту и врачу, inline-кнопки за 24 ч («Подтвердить» / «Перенести» / «Отменить»), сбор отзывов (1–5 звёзд + текст через `BotSessionState`), идемпотентность через `NotificationLog(bookingId, type)`.
-  - Пошаговая инструкция по настройке бота в **BotFather**.
+- **Шаг 6:** Telegram Mini App (`/tg` с `WebApp.themeParams`, записью, «Мои записи», переносом/отменой), HMAC-SHA256 валидация `initData` (`src/lib/telegram/initData.ts`), `/api/tg/*`, единый `grammY`-бот (`src/lib/telegram/bot.ts`), уведомления (`src/lib/telegram/notifications.ts`) с идемпотентностью `NotificationLog` и webhook `/api/telegram/webhook`.
+
+## 3. Что осталось сделать (Шаг 7)
 - **Шаг 7. Планировщик, тестирование и деплой:**
   - Cron endpoint `/api/cron/notifications` (защита `CRON_SECRET`): `REMINDER_24H`, `REMINDER_1H`, `REVIEW_REQUEST` (при `COMPLETED` или +30 мин после окончания).
   - Модульные тесты `tests/slots.test.ts` + интеграционный тест конкурентного бронирования одного слота `tests/concurrency.test.ts` (1 успех, остальные `409`).

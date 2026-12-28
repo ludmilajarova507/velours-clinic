@@ -6,6 +6,12 @@ import {
   type TimeSlot,
 } from "@/lib/scheduling/slots";
 import { getClinicDateString, getClinicTimeZone } from "@/lib/scheduling/timezone";
+import {
+  notifyBookingCancelled,
+  notifyBookingCreated,
+  notifyBookingRescheduled,
+  sendReviewRequest,
+} from "@/lib/telegram/notifications";
 
 export class BookingValidationError extends Error {
   readonly status = 400;
@@ -231,6 +237,10 @@ export async function createBooking(input: CreateBookingInput) {
       },
     });
 
+    void notifyBookingCreated(booking.id).catch((e) =>
+      console.error("Telegram notifyBookingCreated error:", e)
+    );
+
     return booking;
   } catch (err) {
     if (isExclusionConstraintError(err)) {
@@ -321,7 +331,7 @@ export async function rescheduleBooking(input: RescheduleBookingInput) {
   }
 
   try {
-    return await prisma.booking.update({
+    const updated = await prisma.booking.update({
       where: { id: booking.id },
       data: {
         startsAt: input.newStartsAt,
@@ -334,6 +344,10 @@ export async function rescheduleBooking(input: RescheduleBookingInput) {
         client: { select: { id: true, name: true, phone: true, telegramChatId: true } },
       },
     });
+    void notifyBookingRescheduled(updated.id).catch((e) =>
+      console.error("Telegram notifyBookingRescheduled error:", e)
+    );
+    return updated;
   } catch (err) {
     if (isExclusionConstraintError(err)) {
       const freshSlots = await getAvailableSlotsForMaster({
@@ -383,7 +397,7 @@ export async function cancelBooking(input: {
     throw new BookingValidationError("Эту запись уже нельзя отменить");
   }
 
-  return prisma.booking.update({
+  const updated = await prisma.booking.update({
     where: { id: booking.id },
     data: {
       status: BookingStatus.CANCELLED,
@@ -395,6 +409,10 @@ export async function cancelBooking(input: {
       client: { select: { id: true, name: true, phone: true, telegramChatId: true } },
     },
   });
+  void notifyBookingCancelled(updated.id).catch((e) =>
+    console.error("Telegram notifyBookingCancelled error:", e)
+  );
+  return updated;
 }
 
 export async function updateBookingStatus(input: {
@@ -422,7 +440,7 @@ export async function updateBookingStatus(input: {
     }
   }
 
-  return prisma.booking.update({
+  const updated = await prisma.booking.update({
     where: { id: booking.id },
     data: { status: input.status },
     include: {
@@ -431,4 +449,10 @@ export async function updateBookingStatus(input: {
       client: { select: { id: true, name: true, phone: true, telegramChatId: true } },
     },
   });
+  if (input.status === BookingStatus.COMPLETED) {
+    void sendReviewRequest(updated.id).catch((e) =>
+      console.error("Telegram sendReviewRequest error:", e)
+    );
+  }
+  return updated;
 }
