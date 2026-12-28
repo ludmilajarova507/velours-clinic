@@ -53,3 +53,20 @@ export async function requireAuth(
   }
   return { session };
 }
+
+export async function requireMasterSession(): Promise<
+  | { session: SessionPayload; masterId: string; error?: never }
+  | { session?: never; masterId?: never; error: NextResponse }
+> {
+  const auth = await requireAuth(["MASTER"]);
+  if (auth.error) return { error: auth.error };
+  if (!auth.session.masterId) {
+    return {
+      error: NextResponse.json(
+        { error: "Профиль специалиста не привязан к учётной записи" },
+        { status: 403 }
+      ),
+    };
+  }
+  return { session: auth.session, masterId: auth.session.masterId };
+}
