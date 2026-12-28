@@ -1,32 +1,39 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { z } from "zod";
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Calendar,
   Check,
   CheckCircle2,
   Clock,
+  Loader2,
   Send,
   Star,
   UserRound,
 } from "lucide-react";
-import {
-  CLINIC_INFO,
-  MASTERS,
-  SERVICE_CATEGORIES,
-  SERVICES,
-  type ServiceCategorySlug,
-} from "@/lib/mock-data";
+import type {
+  PublicMasterCard,
+  PublicService,
+  PublicServiceCategory,
+} from "@/lib/public-data";
+import type { TimeSlot } from "@/lib/scheduling/slots";
 import { MetallicCard } from "@/components/ui/MetallicCard";
 import { MagneticButton } from "@/components/ui/MagneticButton";
 import { buildUpcomingDates, cn, formatDuration, formatPhone, formatPrice } from "@/lib/utils";
+
+interface BookingWizardProps {
+  categories: PublicServiceCategory[];
+  services: PublicService[];
+  masters: PublicMasterCard[];
+}
 
 const clientSchema = z.object({
   name: z.string().trim().min(2, "Укажите ваше имя (минимум 2 символа)"),
@@ -34,7 +41,7 @@ const clientSchema = z.object({
     .string()
     .transform((v) => v.replace(/\D/g, ""))
     .refine((v) => v.length >= 11, "Введите корректный номер телефона"),
-  comment: z.string().max(400).optional(),
+  comment: z.string().max(500).optional(),
   agree: z.literal(true, {
     errorMap: () => ({ message: "Необходимо согласие на обработку данных" }),
   }),
@@ -48,84 +55,138 @@ const STEPS = [
   { id: 5, title: "Готово" },
 ];
 
-const MOCK_SLOTS_BY_DAY = [
-  ["10:00", "11:30", "13:00", "15:00", "16:30", "18:00", "19:30"],
-  ["10:30", "12:00", "14:00", "15:30", "17:00", "18:30"],
-  ["11:00", "12:30", "14:30", "16:00", "17:30", "19:00"],
-];
-
-function createDemoToken(): string {
-  const alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
-  let out = "";
-  for (let i = 0; i < 12; i++) {
-    out += alphabet[Math.floor(Math.random() * alphabet.length)];
-  }
-  return out;
-}
-
-export function BookingWizard() {
+export function BookingWizard({
+  categories,
+  services,
+  masters,
+}: BookingWizardProps) {
   const searchParams = useSearchParams();
   const initialServiceSlug = searchParams.get("service") ?? "";
   const initialMasterSlug = searchParams.get("master") ?? "";
   const initialDate = searchParams.get("date") ?? "";
-  const initialTime = searchParams.get("time") ?? "";
+  const initialTimeLabel = searchParams.get("time") ?? "";
 
   const upcomingDates = useMemo(() => buildUpcomingDates(14), []);
 
+  const validInitialService = services.find((s) => s.slug === initialServiceSlug);
+  const validInitialMaster = masters.find((m) => m.slug === initialMasterSlug);
+
   const [step, setStep] = useState<number>(() => {
-    if (initialServiceSlug && initialMasterSlug && initialDate && initialTime) return 4;
-    if (initialServiceSlug && initialMasterSlug) return 3;
-    if (initialServiceSlug) return 2;
+    if (validInitialService && validInitialMaster) return 3;
+    if (validInitialService) return 2;
     return 1;
   });
 
-  const [categoryFilter, setCategoryFilter] = useState<"all" | ServiceCategorySlug>("all");
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [selectedServiceSlug, setSelectedServiceSlug] = useState<string>(
-    SERVICES.some((s) => s.slug === initialServiceSlug) ? initialServiceSlug : ""
+    validInitialService?.slug ?? ""
   );
   const [selectedMasterSlug, setSelectedMasterSlug] = useState<string>(
-    MASTERS.some((m) => m.slug === initialMasterSlug) ? initialMasterSlug : ""
+    validInitialMaster?.slug ?? ""
   );
   const [selectedDateIso, setSelectedDateIso] = useState<string>(
     upcomingDates.some((d) => d.iso === initialDate)
       ? initialDate
       : upcomingDates[0]?.iso ?? ""
   );
-  const [selectedTime, setSelectedTime] = useState<string>(initialTime);
+  const [selectedSlot, setSelectedSlot] = useState<TimeSlot | null>(null);
+  const [pendingTimeLabel, setPendingTimeLabel] = useState<string>(initialTimeLabel);
+
+  const [slots, setSlots] = useState<TimeSlot[]>([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsError, setSlotsError] = useState<string | null>(null);
 
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("+7 ");
   const [clientComment, setClientComment] = useState("");
   const [agree, setAgree] = useState(true);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
-  const [bookingToken, setBookingToken] = useState<string>("");
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [conflictBanner, setConflictBanner] = useState<string | null>(null);
 
-  const selectedService = SERVICES.find((s) => s.slug === selectedServiceSlug);
-  const selectedMaster = MASTERS.find((m) => m.slug === selectedMasterSlug);
+  const [confirmedBooking, setConfirmedBooking] = useState<{
+    id: string;
+    linkToken: string;
+    startsAt: string;
+    telegramDeepLink: string;
+    masterName: string;
+    serviceName: string;
+    priceRub: number;
+  } | null>(null);
+
+  const selectedService = services.find((s) => s.slug === selectedServiceSlug);
+  const selectedMaster = masters.find((m) => m.slug === selectedMasterSlug);
   const selectedDateInfo = upcomingDates.find((d) => d.iso === selectedDateIso);
 
   const visibleServices = useMemo(
     () =>
       categoryFilter === "all"
-        ? SERVICES
-        : SERVICES.filter((s) => s.categorySlug === categoryFilter),
-    [categoryFilter]
+        ? services
+        : services.filter((s) => s.categorySlug === categoryFilter),
+    [services, categoryFilter]
   );
 
   const availableMasters = useMemo(() => {
-    if (!selectedService) return MASTERS;
-    return MASTERS.filter((m) => selectedService.masterSlugs.includes(m.slug));
-  }, [selectedService]);
+    if (!selectedService) return masters;
+    return masters.filter((m) => selectedService.masterIds.includes(m.id));
+  }, [masters, selectedService]);
 
-  const availableSlots = useMemo(() => {
-    const idx = upcomingDates.findIndex((d) => d.iso === selectedDateIso);
-    const seedIdx = Math.max(idx, 0) % MOCK_SLOTS_BY_DAY.length;
-    return MOCK_SLOTS_BY_DAY[seedIdx];
-  }, [selectedDateIso, upcomingDates]);
+  // Fetch real available slots from PostgreSQL via /api/availability
+  useEffect(() => {
+    if (!selectedMaster || !selectedDateIso) return;
+    const controller = new AbortController();
+    setSlotsLoading(true);
+    setSlotsError(null);
+
+    const params = new URLSearchParams({
+      masterId: selectedMaster.id,
+      date: selectedDateIso,
+    });
+    if (selectedService) params.set("serviceId", selectedService.id);
+
+    fetch(`/api/availability?${params.toString()}`, {
+      signal: controller.signal,
+      cache: "no-store",
+    })
+      .then(async (res) => {
+        const data = (await res.json()) as {
+          error?: string;
+          slots?: TimeSlot[];
+        };
+        if (!res.ok) {
+          throw new Error(data.error ?? "Не удалось загрузить свободные слоты");
+        }
+        const loaded = data.slots ?? [];
+        setSlots(loaded);
+
+        if (pendingTimeLabel) {
+          const match = loaded.find((s) => s.label === pendingTimeLabel);
+          if (match) {
+            setSelectedSlot(match);
+            setPendingTimeLabel("");
+          }
+        }
+      })
+      .catch((err: unknown) => {
+        if ((err as { name?: string })?.name === "AbortError") return;
+        setSlotsError(
+          err instanceof Error ? err.message : "Ошибка загрузки расписания"
+        );
+        setSlots([]);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setSlotsLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [selectedMaster, selectedService, selectedDateIso, pendingTimeLabel]);
 
   const handleSelectService = (slug: string) => {
     setSelectedServiceSlug(slug);
-    const srv = SERVICES.find((s) => s.slug === slug);
+    setSelectedSlot(null);
+    setConflictBanner(null);
+    const srv = services.find((s) => s.slug === slug);
     if (srv && selectedMasterSlug && !srv.masterSlugs.includes(selectedMasterSlug)) {
       setSelectedMasterSlug("");
     }
@@ -134,16 +195,28 @@ export function BookingWizard() {
 
   const handleSelectMaster = (slug: string) => {
     setSelectedMasterSlug(slug);
+    setSelectedSlot(null);
+    setConflictBanner(null);
     setStep(3);
   };
 
-  const handleSelectTime = (slot: string) => {
-    setSelectedTime(slot);
+  const handleSelectSlot = (slot: TimeSlot) => {
+    setSelectedSlot(slot);
+    setConflictBanner(null);
+    setSubmitError(null);
     setStep(4);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError(null);
+    setConflictBanner(null);
+
+    if (!selectedService || !selectedMaster || !selectedSlot) {
+      setStep(selectedService ? (selectedMaster ? 3 : 2) : 1);
+      return;
+    }
+
     const parsed = clientSchema.safeParse({
       name: clientName,
       phone: clientPhone,
@@ -161,16 +234,64 @@ export function BookingWizard() {
     }
 
     setFormErrors({});
-    setBookingToken(createDemoToken());
-    setStep(5);
-  };
+    setSubmitting(true);
 
-  const telegramDeepLink = `${CLINIC_INFO.telegramUrl}?start=booking_${bookingToken}`;
+    try {
+      const response = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          masterId: selectedMaster.id,
+          serviceId: selectedService.id,
+          startsAt: selectedSlot.start,
+          clientName: parsed.data.name,
+          clientPhone: parsed.data.phone,
+          comment: parsed.data.comment || undefined,
+        }),
+      });
+
+      const data = (await response.json()) as {
+        error?: string;
+        code?: string;
+        availableSlots?: TimeSlot[];
+        booking?: {
+          id: string;
+          linkToken: string;
+          startsAt: string;
+          telegramDeepLink: string;
+          masterName: string;
+          serviceName: string;
+          priceRub: number;
+        };
+      };
+
+      if (response.status === 409) {
+        setSlots(data.availableSlots ?? []);
+        setSelectedSlot(null);
+        setConflictBanner(
+          data.error ?? "Этот слот только что заняли. Выберите другое время."
+        );
+        setStep(3);
+        return;
+      }
+
+      if (!response.ok || !data.booking) {
+        setSubmitError(data.error ?? "Не удалось оформить запись. Попробуйте ещё раз.");
+        return;
+      }
+
+      setConfirmedBooking(data.booking);
+      setStep(5);
+    } catch {
+      setSubmitError("Ошибка соединения с сервером. Попробуйте ещё раз.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="mt-12 grid gap-8 lg:grid-cols-12 lg:items-start">
       <div className="lg:col-span-8">
-        {/* Progress Steps */}
         <ol className="mb-8 grid grid-cols-5 gap-2">
           {STEPS.map((s) => {
             const done = step > s.id;
@@ -232,7 +353,7 @@ export function BookingWizard() {
                   >
                     Все
                   </button>
-                  {SERVICE_CATEGORIES.map((c) => (
+                  {categories.map((c) => (
                     <button
                       key={c.slug}
                       type="button"
@@ -366,6 +487,13 @@ export function BookingWizard() {
                   </button>
                 </div>
 
+                {conflictBanner && (
+                  <div className="mt-5 flex items-start gap-3 rounded-xl border border-warn/45 bg-warn/10 p-4 text-xs leading-relaxed text-[#f2d6a8]">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warn" />
+                    <span>{conflictBanner}</span>
+                  </div>
+                )}
+
                 <div className="mt-6 flex gap-2 overflow-x-auto pb-2">
                   {upcomingDates.map((d) => {
                     const active = d.iso === selectedDateIso;
@@ -375,7 +503,8 @@ export function BookingWizard() {
                         type="button"
                         onClick={() => {
                           setSelectedDateIso(d.iso);
-                          setSelectedTime("");
+                          setSelectedSlot(null);
+                          setConflictBanner(null);
                         }}
                         className={cn(
                           "flex min-w-[74px] shrink-0 cursor-pointer flex-col items-center rounded-xl border px-3 py-3 font-mono transition-colors",
@@ -396,29 +525,46 @@ export function BookingWizard() {
                   Свободные окна — {selectedDateInfo?.label}
                 </p>
 
-                <div className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5">
-                  {availableSlots.map((slot) => {
-                    const active = selectedTime === slot;
-                    return (
-                      <button
-                        key={slot}
-                        type="button"
-                        onClick={() => handleSelectTime(slot)}
-                        className={cn(
-                          "cursor-pointer rounded-full border py-2.5 font-mono text-sm transition-all",
-                          active
-                            ? "border-gold bg-gold text-void"
-                            : "border-gold/25 bg-surface text-ink hover:border-gold hover:bg-gold/12"
-                        )}
-                      >
-                        {slot}
-                      </button>
-                    );
-                  })}
-                </div>
+                {slotsLoading ? (
+                  <div className="mt-6 flex items-center gap-2.5 text-sm text-muted">
+                    <Loader2 className="h-4 w-4 animate-spin text-gold" />
+                    <span>Расчёт свободных окон по расписанию врача...</span>
+                  </div>
+                ) : slotsError ? (
+                  <div className="mt-5 rounded-xl border border-danger/40 bg-danger/10 p-4 text-xs text-[#f0b4b4]">
+                    {slotsError}
+                  </div>
+                ) : slots.length > 0 ? (
+                  <div className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5">
+                    {slots.map((slot) => {
+                      const active = selectedSlot?.start === slot.start;
+                      return (
+                        <button
+                          key={slot.start}
+                          type="button"
+                          onClick={() => handleSelectSlot(slot)}
+                          className={cn(
+                            "cursor-pointer rounded-full border py-2.5 font-mono text-sm transition-all",
+                            active
+                              ? "border-gold bg-gold text-void"
+                              : "border-gold/25 bg-surface text-ink hover:border-gold hover:bg-gold/12"
+                          )}
+                        >
+                          {slot.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="mt-5 rounded-xl border border-gold/15 bg-white/[0.02] p-5 text-sm text-muted">
+                    На эту дату свободных окон нет (выходной, перерыв или все слоты заняты).
+                    Выберите, пожалуйста, другой день.
+                  </div>
+                )}
+
                 <p className="mt-5 text-[11px] text-subtle">
-                  * Демо-расписание витрины. На Шаге 3 слоты будут рассчитываться движком из
-                  PostgreSQL (Neon) с защитой от двойного бронирования.
+                  * Защита от двойного бронирования включена на уровне PostgreSQL (Neon,
+                  `btree_gist`).
                 </p>
               </motion.div>
             )}
@@ -520,14 +666,34 @@ export function BookingWizard() {
                   <p className="text-xs text-danger">{formErrors.agree}</p>
                 )}
 
-                <MagneticButton type="submit" size="lg" className="w-full sm:w-auto">
-                  Подтвердить запись
-                  <ArrowRight className="h-4 w-4" />
+                {submitError && (
+                  <div className="rounded-xl border border-danger/40 bg-danger/10 p-3.5 text-xs text-[#f0b4b4]">
+                    {submitError}
+                  </div>
+                )}
+
+                <MagneticButton
+                  type="submit"
+                  size="lg"
+                  disabled={submitting}
+                  className="w-full sm:w-auto"
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      Сохраняем запись...
+                    </>
+                  ) : (
+                    <>
+                      Подтвердить запись
+                      <ArrowRight className="h-4 w-4" />
+                    </>
+                  )}
                 </MagneticButton>
               </motion.form>
             )}
 
-            {step === 5 && (
+            {step === 5 && confirmedBooking && (
               <motion.div
                 key="step-5"
                 initial={{ opacity: 0, scale: 0.98 }}
@@ -539,15 +705,24 @@ export function BookingWizard() {
                   <CheckCircle2 className="h-8 w-8" />
                 </div>
                 <p className="mt-5 font-mono text-[11px] uppercase tracking-[0.22em] text-gold">
-                  Заявка сформирована · #{bookingToken.slice(0, 6).toUpperCase()}
+                  Запись подтверждена · #{confirmedBooking.linkToken.slice(0, 6).toUpperCase()}
                 </p>
                 <h2 className="mt-2 font-display text-4xl text-ink">
                   Ждём вас в VELOURS Clinic
                 </h2>
                 <p className="mx-auto mt-3 max-w-md text-sm text-muted">
-                  {clientName}, мы зарезервировали для вас{" "}
-                  <span className="text-ink">{selectedDateInfo?.label}</span> в{" "}
-                  <span className="font-mono text-gold-light">{selectedTime}</span>.
+                  {clientName}, время{" "}
+                  <span className="font-mono text-gold-light">
+                    {new Intl.DateTimeFormat("ru-RU", {
+                      day: "numeric",
+                      month: "long",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      timeZone: "Europe/Moscow",
+                    }).format(new Date(confirmedBooking.startsAt))}
+                  </span>{" "}
+                  закреплено за вами у врача{" "}
+                  <span className="text-ink">{confirmedBooking.masterName}</span>.
                 </p>
 
                 <div className="mx-auto mt-8 max-w-md rounded-2xl border border-gold/25 bg-gold/[0.06] p-5">
@@ -556,7 +731,7 @@ export function BookingWizard() {
                     также переносить визит в один клик.
                   </p>
                   <MagneticButton
-                    href={telegramDeepLink}
+                    href={confirmedBooking.telegramDeepLink}
                     external
                     size="md"
                     className="mt-4 w-full"
@@ -576,8 +751,9 @@ export function BookingWizard() {
                   <button
                     type="button"
                     onClick={() => {
+                      setConfirmedBooking(null);
+                      setSelectedSlot(null);
                       setStep(1);
-                      setSelectedTime("");
                     }}
                     className="cursor-pointer rounded-full border border-gold/25 px-5 py-2.5 text-xs uppercase tracking-[0.14em] text-gold-light hover:bg-gold/10"
                   >
@@ -633,7 +809,7 @@ export function BookingWizard() {
               <Calendar
                 className={cn(
                   "mt-0.5 h-4 w-4 shrink-0",
-                  selectedTime ? "text-gold" : "text-white/20"
+                  selectedSlot ? "text-gold" : "text-white/20"
                 )}
               />
               <div>
@@ -641,8 +817,8 @@ export function BookingWizard() {
                   Дата и время
                 </p>
                 <p className="mt-0.5 text-ink">
-                  {selectedTime && selectedDateInfo
-                    ? `${selectedDateInfo.label}, ${selectedTime}`
+                  {selectedSlot && selectedDateInfo
+                    ? `${selectedDateInfo.label}, ${selectedSlot.label}`
                     : "Не выбрано"}
                 </p>
               </div>

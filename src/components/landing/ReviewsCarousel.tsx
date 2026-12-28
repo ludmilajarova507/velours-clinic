@@ -5,14 +5,23 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Quote, Star } from "lucide-react";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { MetallicCard } from "@/components/ui/MetallicCard";
-import { REVIEWS } from "@/lib/mock-data";
+import type { PublicReview } from "@/lib/public-data";
 
-export function ReviewsCarousel() {
+interface ReviewsCarouselProps {
+  reviews: PublicReview[];
+}
+
+export function ReviewsCarousel({ reviews }: ReviewsCarouselProps) {
   const [index, setIndex] = useState(0);
-  const current = REVIEWS[index];
 
-  const handlePrev = () => setIndex((prev) => (prev - 1 + REVIEWS.length) % REVIEWS.length);
-  const handleNext = () => setIndex((prev) => (prev + 1) % REVIEWS.length);
+  if (reviews.length === 0) return null;
+
+  const safeIndex = index % reviews.length;
+  const current = reviews[safeIndex];
+
+  const handlePrev = () =>
+    setIndex((prev) => (prev - 1 + reviews.length) % reviews.length);
+  const handleNext = () => setIndex((prev) => (prev + 1) % reviews.length);
 
   return (
     <section className="relative overflow-hidden border-t border-gold/10 bg-void py-24 sm:py-32">
@@ -32,7 +41,8 @@ export function ReviewsCarousel() {
           />
           <div className="flex items-center gap-3">
             <span className="mr-2 font-mono text-xs text-muted">
-              0{index + 1} / 0{REVIEWS.length}
+              {String(safeIndex + 1).padStart(2, "0")} /{" "}
+              {String(reviews.length).padStart(2, "0")}
             </span>
             <button
               type="button"
@@ -85,10 +95,14 @@ export function ReviewsCarousel() {
                     Пациент
                   </p>
                   <p className="mt-1 text-lg font-medium text-ink">{current.authorName}</p>
-                  <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.22em] text-gold">
-                    Процедура
-                  </p>
-                  <p className="mt-1 text-sm text-ink/90">{current.serviceName}</p>
+                  {current.serviceName && (
+                    <>
+                      <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.22em] text-gold">
+                        Процедура
+                      </p>
+                      <p className="mt-1 text-sm text-ink/90">{current.serviceName}</p>
+                    </>
+                  )}
                   <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.22em] text-gold">
                     Врач
                   </p>

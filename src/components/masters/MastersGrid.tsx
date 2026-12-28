@@ -4,23 +4,27 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Calendar, Star } from "lucide-react";
-import { MASTERS } from "@/lib/mock-data";
+import type { PublicMasterCard } from "@/lib/public-data";
 import { MetallicCard } from "@/components/ui/MetallicCard";
 import { cn } from "@/lib/utils";
 
-export function MastersGrid() {
+interface MastersGridProps {
+  masters: PublicMasterCard[];
+}
+
+export function MastersGrid({ masters }: MastersGridProps) {
   const [selectedTag, setSelectedTag] = useState<string>("all");
 
   const tags = useMemo(() => {
     const set = new Set<string>();
-    MASTERS.forEach((m) => m.specializations.forEach((s) => set.add(s)));
+    masters.forEach((m) => m.specializations.forEach((s) => set.add(s)));
     return Array.from(set).slice(0, 8);
-  }, []);
+  }, [masters]);
 
   const filtered =
     selectedTag === "all"
-      ? MASTERS
-      : MASTERS.filter((m) => m.specializations.includes(selectedTag));
+      ? masters
+      : masters.filter((m) => m.specializations.includes(selectedTag));
 
   return (
     <div className="mt-12">

@@ -4,24 +4,31 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight, Clock, Search, UserRound } from "lucide-react";
-import {
-  MASTERS,
-  SERVICE_CATEGORIES,
-  SERVICES,
-  type ServiceCategorySlug,
-} from "@/lib/mock-data";
+import type {
+  PublicMasterCard,
+  PublicService,
+  PublicServiceCategory,
+} from "@/lib/public-data";
 import { MetallicCard } from "@/components/ui/MetallicCard";
 import { cn, formatDuration, formatPrice } from "@/lib/utils";
 
-type FilterValue = "all" | ServiceCategorySlug;
+interface ServicesCatalogProps {
+  categories: PublicServiceCategory[];
+  services: PublicService[];
+  masters: PublicMasterCard[];
+}
 
-export function ServicesCatalog() {
-  const [category, setCategory] = useState<FilterValue>("all");
+export function ServicesCatalog({
+  categories,
+  services,
+  masters,
+}: ServicesCatalogProps) {
+  const [category, setCategory] = useState<string>("all");
   const [query, setQuery] = useState("");
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return SERVICES.filter((s) => {
+    return services.filter((s) => {
       if (category !== "all" && s.categorySlug !== category) return false;
       if (!q) return true;
       return (
@@ -30,7 +37,7 @@ export function ServicesCatalog() {
         s.fullDescription.toLowerCase().includes(q)
       );
     });
-  }, [category, query]);
+  }, [services, category, query]);
 
   return (
     <div className="mt-12">
@@ -54,7 +61,7 @@ export function ServicesCatalog() {
             <span className="relative z-10">Все направления</span>
           </button>
 
-          {SERVICE_CATEGORIES.map((cat) => {
+          {categories.map((cat) => {
             const active = category === cat.slug;
             return (
               <button
@@ -94,9 +101,9 @@ export function ServicesCatalog() {
 
       <div className="mt-10 grid gap-5 md:grid-cols-2">
         {filtered.map((service) => {
-          const catName =
-            SERVICE_CATEGORIES.find((c) => c.slug === service.categorySlug)?.name ?? "";
-          const doctors = MASTERS.filter((m) => service.masterSlugs.includes(m.slug));
+          const doctors = masters.filter((m) =>
+            service.masterIds.includes(m.id)
+          );
 
           return (
             <MetallicCard key={service.id} className="flex flex-col p-6 sm:p-7">
@@ -104,7 +111,7 @@ export function ServicesCatalog() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-gold">
-                      {catName}
+                      {service.categoryName}
                     </span>
                     {service.tag && (
                       <span className="rounded-full border border-gold/30 bg-gold/10 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] text-gold-light">
@@ -128,9 +135,11 @@ export function ServicesCatalog() {
                 </div>
               </div>
 
-              <p className="mt-3 text-sm leading-relaxed text-muted">{service.fullDescription}</p>
+              <p className="mt-3 text-sm leading-relaxed text-muted">
+                {service.fullDescription}
+              </p>
 
-              <div className="mt-auto flex flex-wrap items-center justify-between gap-4 border-t border-gold/12 pt-5 mt-6">
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-gold/12 pt-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <UserRound className="h-3.5 w-3.5 text-gold/75" />
                   {doctors.map((doc) => (

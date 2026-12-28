@@ -7,23 +7,26 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, Clock } from "lucide-react";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { MagneticButton } from "@/components/ui/MagneticButton";
-import { SERVICE_CATEGORIES, SERVICES, type ServiceCategorySlug } from "@/lib/mock-data";
+import type { PublicService, PublicServiceCategory } from "@/lib/public-data";
 import { cn, formatDuration, formatPrice } from "@/lib/utils";
 
-type TabValue = "popular" | ServiceCategorySlug;
+interface ServicesShowcaseProps {
+  categories: PublicServiceCategory[];
+  services: PublicService[];
+}
 
-const TABS: Array<{ value: TabValue; label: string }> = [
-  { value: "popular", label: "Популярные" },
-  ...SERVICE_CATEGORIES.map((c) => ({ value: c.slug, label: c.name })),
-];
+export function ServicesShowcase({ categories, services }: ServicesShowcaseProps) {
+  const [activeTab, setActiveTab] = useState<string>("popular");
 
-export function ServicesShowcase() {
-  const [activeTab, setActiveTab] = useState<TabValue>("popular");
+  const tabs = [
+    { value: "popular", label: "Популярные" },
+    ...categories.map((c) => ({ value: c.slug, label: c.name })),
+  ];
 
   const filtered =
     activeTab === "popular"
-      ? SERVICES.filter((s) => s.isPopular)
-      : SERVICES.filter((s) => s.categorySlug === activeTab);
+      ? services.filter((s) => s.isPopular)
+      : services.filter((s) => s.categorySlug === activeTab);
 
   return (
     <section className="relative border-t border-gold/10 bg-void py-24 sm:py-32">
@@ -44,9 +47,8 @@ export function ServicesShowcase() {
           </MagneticButton>
         </div>
 
-        {/* Category Tabs with shared layoutId indicator */}
         <div className="mt-12 flex flex-wrap gap-2 border-b border-gold/12 pb-4">
-          {TABS.map((tab) => {
+          {tabs.map((tab) => {
             const active = activeTab === tab.value;
             return (
               <button

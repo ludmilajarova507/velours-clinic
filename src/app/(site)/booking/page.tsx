@@ -2,6 +2,9 @@ import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { BookingWizard } from "@/components/booking/BookingWizard";
+import { getPublicMastersData, getPublicServicesData } from "@/lib/public-data";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Онлайн-запись",
@@ -18,7 +21,12 @@ function BookingFallback() {
   );
 }
 
-export default function BookingPage() {
+export default async function BookingPage() {
+  const [{ categories, services }, masters] = await Promise.all([
+    getPublicServicesData(),
+    getPublicMastersData(),
+  ]);
+
   return (
     <section className="mx-auto max-w-7xl px-5 pb-24 pt-32 sm:px-8 sm:pt-36 lg:px-10">
       <SectionHeader
@@ -31,7 +39,11 @@ export default function BookingPage() {
         description="Выберите процедуру, врача-косметолога и удобное время. После подтверждения вы сможете подключить уведомления в Telegram."
       />
       <Suspense fallback={<BookingFallback />}>
-        <BookingWizard />
+        <BookingWizard
+          categories={categories}
+          services={services}
+          masters={masters}
+        />
       </Suspense>
     </section>
   );

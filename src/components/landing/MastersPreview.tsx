@@ -8,9 +8,13 @@ import { ArrowUpRight, Star, Calendar } from "lucide-react";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { MetallicCard } from "@/components/ui/MetallicCard";
 import { MagneticButton } from "@/components/ui/MagneticButton";
-import { MASTERS } from "@/lib/mock-data";
+import type { PublicMasterCard } from "@/lib/public-data";
 
-export function MastersPreview() {
+interface MastersPreviewProps {
+  masters: PublicMasterCard[];
+}
+
+export function MastersPreview({ masters }: MastersPreviewProps) {
   return (
     <section className="relative border-t border-gold/10 bg-[#08080b] py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
@@ -32,7 +36,7 @@ export function MastersPreview() {
         </div>
 
         <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {MASTERS.map((master, idx) => (
+          {masters.map((master, idx) => (
             <motion.div
               key={master.id}
               initial={{ opacity: 0, y: 24 }}
@@ -83,7 +87,7 @@ export function MastersPreview() {
                     </Link>
                     <Link
                       href={`/booking?master=${master.slug}`}
-                      className="inline-flex items-center justify-center rounded-full bg-gold/16 border border-gold/35 px-3 py-2 text-[11px] uppercase tracking-[0.12em] text-gold-light transition-colors hover:bg-gold hover:text-void"
+                      className="inline-flex items-center justify-center rounded-full border border-gold/35 bg-gold/16 px-3 py-2 text-[11px] uppercase tracking-[0.12em] text-gold-light transition-colors hover:bg-gold hover:text-void"
                     >
                       Запись
                     </Link>

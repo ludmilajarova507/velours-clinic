@@ -26,11 +26,11 @@
 
 ## Шаг 3. Движок расчёта слотов, единый Booking API и подключение сайта к БД
 
-- [ ] **3.1.** Реализовать генератор свободных слотов `src/lib/scheduling/slots.ts` (таймзона клиники, регулярный график, обед, все 5 типов исключений `DAY_OFF`, `VACATION`, `SICK_LEAVE`, `CUSTOM_HOURS`, `EXTRA_BREAK`, пересечение с активными записями, буфер минимального времени до записи).
-- [ ] **3.2.** Реализовать единый сервис бронирования `src/lib/booking/service.ts` (`createBooking`, `rescheduleBooking`, `cancelBooking`, `updateBookingStatus`) с нормализацией телефона, генерацией `linkToken`, транзакционной проверкой и перехватом ошибки PostgreSQL `23P01` → доменный конфликт → HTTP `409` со свежим списком слотов.
-- [ ] **3.3.** Реализовать публичные API endpoints: `/api/public/services`, `/api/public/masters`, `/api/public/masters/[slug]`, `/api/public/reviews`, `/api/availability`, `/api/bookings` и `/api/bookings/[token]`.
-- [ ] **3.4.** Переключить страницы `/`, `/services`, `/masters`, `/masters/[slug]` и `/booking` с мок-данных на реальные данные из PostgreSQL/API, включая обработку `409 Conflict` с автоматическим обновлением слотов и генерацию реальной Telegram deep link `https://t.me/<bot>?start=booking_<token>`.
-- [ ] **3.5.** Выполнить проверку качества (`npm.cmd run lint`, `npx.cmd tsc --noEmit`, `npm.cmd run build`).
+- [x] **3.1.** Реализовать генератор свободных слотов `src/lib/scheduling/slots.ts` (таймзона клиники, регулярный график, обед, все 5 типов исключений `DAY_OFF`, `VACATION`, `SICK_LEAVE`, `CUSTOM_HOURS`, `EXTRA_BREAK`, пересечение с активными записями, буфер минимального времени до записи).
+- [x] **3.2.** Реализовать единый сервис бронирования `src/lib/booking/service.ts` (`createBooking`, `rescheduleBooking`, `cancelBooking`, `updateBookingStatus`) с нормализацией телефона, генерацией `linkToken`, транзакционной проверкой и перехватом ошибки PostgreSQL `23P01` → доменный конфликт → HTTP `409` со свежим списком слотов.
+- [x] **3.3.** Реализовать публичные API endpoints: `/api/public/services`, `/api/public/masters`, `/api/public/masters/[slug]`, `/api/public/reviews`, `/api/availability`, `/api/bookings` и `/api/bookings/[token]`.
+- [x] **3.4.** Переключить страницы `/`, `/services`, `/masters`, `/masters/[slug]` и `/booking` с мок-данных на реальные данные из PostgreSQL/API, включая обработку `409 Conflict` с автоматическим обновлением слотов и генерацию реальной Telegram deep link `https://t.me/<bot>?start=booking_<token>`.
+- [x] **3.5.** Выполнить проверку качества (`npm.cmd run lint`, `npx.cmd tsc --noEmit`, `npm.cmd run build`).
 
 ---
 
