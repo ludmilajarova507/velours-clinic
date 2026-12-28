@@ -4,13 +4,17 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint .",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "test:unit": "tsx --test tests/slots.test.ts tests/telegram-initdata.test.ts",
+    "test:concurrency": "tsx --test tests/concurrency.test.ts",
+    "test": "tsx --test tests/slots.test.ts tests/telegram-initdata.test.ts tests/concurrency.test.ts",
+    "test:e2e": "tsx tests/e2e-smoke.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

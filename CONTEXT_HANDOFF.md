@@ -9,7 +9,7 @@
 - **Локальный сервер:** `http://localhost:3000` (команда `npm.cmd run dev -- -p 3000`, в Windows PowerShell использовать **`npm.cmd` / `npx.cmd`**).
 - **Скиллы:** никакие скиллы не подключались.
 
-## 2. Что полностью выполнено (Шаги 1–6)
+## 2. Что полностью выполнено (Шаги 1–7 — проект готов!)
 - **Шаг 1 (`61e0f25`):** инициализация, тёмная дизайн-система (обсидиан + шампань-золото), 8 фирменных editorial SVG в `public/images/`, Awwwards-лендинг (`/` с `HeroScene3D`), `/services`, `/masters`, `/masters/[slug]` (слайдер + lightbox), `/booking`, `/about`, `/contacts`, `/login`, превью `/tg`.
 - **Шаг 2 (`be6deb4`, `1253304`):** схема Prisma (14 моделей), SQL-миграция с **`btree_gist`** и `EXCLUDE USING gist` constraint **`booking_no_overlap`**, применённая на Neon PostgreSQL; seed-данные (админ, 4 врача, портфолио, 5 категорий, 12 услуг, графики, исключения, 6 клиентов, записи, отзывы); JWT/RBAC авторизация (`src/lib/auth/*`, `src/middleware.ts`, `/api/auth/*`).
   - В `.env` сгенерирован `JWT_SECRET`, добавлены `connect_timeout=30&pool_timeout=30` (Neon `us-east-2` cold start). `.env` исключён из Git.
@@ -30,9 +30,7 @@
 
 - **Шаг 6:** Telegram Mini App (`/tg` с `WebApp.themeParams`, записью, «Мои записи», переносом/отменой), HMAC-SHA256 валидация `initData` (`src/lib/telegram/initData.ts`), `/api/tg/*`, единый `grammY`-бот (`src/lib/telegram/bot.ts`), уведомления (`src/lib/telegram/notifications.ts`) с идемпотентностью `NotificationLog` и webhook `/api/telegram/webhook`.
 
-## 3. Что осталось сделать (Шаг 7)
-- **Шаг 7. Планировщик, тестирование и деплой:**
-  - Cron endpoint `/api/cron/notifications` (защита `CRON_SECRET`): `REMINDER_24H`, `REMINDER_1H`, `REVIEW_REQUEST` (при `COMPLETED` или +30 мин после окончания).
-  - Модульные тесты `tests/slots.test.ts` + интеграционный тест конкурентного бронирования одного слота `tests/concurrency.test.ts` (1 успех, остальные `409`).
-  - E2E-проверка ключевых сценариев.
-  - Пошаговые инструкции по **Vercel** и **Upstash QStash / cron-job.org**.
+- **Шаг 7:** cron-endpoint `/api/cron/notifications` (защита `CRON_SECRET`, `REMINDER_24H` / `REMINDER_1H` / `REVIEW_REQUEST`, идемпотентность `NotificationLog`), модульные тесты `tests/slots.test.ts` и `tests/telegram-initdata.test.ts`, интеграционный тест конкурентного бронирования `tests/concurrency.test.ts` (`1 × 201 + 4 × 409 SLOT_CONFLICT` на реальном Neon `btree_gist`), E2E-проверка `tests/e2e-smoke.ts` и подробное руководство `DEPLOY_GUIDE.md`.
+
+## 3. Статус
+Все 7 этапов плана выполнены и отправлены в GitHub. Для запуска в продакшен следуйте `DEPLOY_GUIDE.md` (Vercel + BotFather + cron-job.org / Upstash QStash).
